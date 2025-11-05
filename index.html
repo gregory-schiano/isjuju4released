@@ -13,46 +13,50 @@
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #e95420 0%, #772953 100%); /* Ubuntu gradient */
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
             padding: 20px;
+            color: #2c001e; /* Suru Dark text */
         }
 
         .container {
             background: white;
             border-radius: 20px;
             padding: 60px 40px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
             text-align: center;
-            max-width: 600px;
+            max-width: 620px;
             width: 100%;
             animation: fadeIn 0.5s ease-in;
+            position: relative;
+        }
+
+        /* Top-right Ubuntu/Juju logo */
+        .logo {
+            display: block;
+            margin: 0 auto 25px auto; /* center + spacing below */
+            height: 90px;
+            width: 90px;
         }
 
         @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(-20px); }
+            to   { opacity: 1; transform: translateY(0); }
         }
 
         h1 {
-            font-size: 2.5em;
-            color: #333;
+            font-size: 2.6em;
             margin-bottom: 30px;
             line-height: 1.3;
+            color: #2c001e;
         }
 
         .date {
             font-size: 1.2em;
-            color: #666;
+            color: #5e2750; /* Aubergine */
             margin-bottom: 40px;
             font-weight: 300;
         }
@@ -60,49 +64,36 @@
         .answer {
             font-size: 6em;
             font-weight: bold;
-            color: #e95420;
+            color: #e95420; /* Ubuntu orange */
             margin: 40px 0;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.15);
             animation: pulse 2s ease-in-out infinite;
         }
 
         @keyframes pulse {
-            0%, 100% {
-                transform: scale(1);
-            }
-            50% {
-                transform: scale(1.05);
-            }
+            0%, 100% { transform: scale(1); }
+            50%      { transform: scale(1.05); }
         }
 
         .subtitle {
             font-size: 1.1em;
-            color: #777;
+            color: #5e2750;
             margin-top: 30px;
             font-style: italic;
         }
 
         @media (max-width: 600px) {
-            .container {
-                padding: 40px 30px;
-            }
-
-            h1 {
-                font-size: 2em;
-            }
-
-            .answer {
-                font-size: 4em;
-            }
-
-            .date {
-                font-size: 1em;
-            }
+            .container { padding: 40px 30px; }
+            h1 { font-size: 2em; }
+            .answer { font-size: 4em; }
+            .date { font-size: 1em; }
+            .logo { height: 70px; width: 70px; margin-bottom: 20px; }
         }
     </style>
 </head>
 <body>
     <div class="container">
+        <img class="logo" src="https://avatars.githubusercontent.com/u/4604548?s=200&v=4" alt="Juju Logo">
         <h1>Is Juju 4 Released Yet?</h1>
         <div class="date" id="currentDate"></div>
         <div class="answer">WIP</div>
