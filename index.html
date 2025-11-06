@@ -1,45 +1,52 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>Is Juju 4 Released Yet?</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        /* Reset */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* Ubuntu palette references used here:
+           - Ubuntu Orange: #E95420
+           - Aubergine: #772953
+           - Dark Aubergine: #2C001E
+           - Success Green (close fit): #0E8420
+        */
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #e95420 0%, #772953 100%); /* Ubuntu gradient */
+            background: linear-gradient(135deg, #e95420 0%, #772953 100%);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
             padding: 20px;
-            color: #2c001e; /* Suru Dark text */
+            color: #2c001e;
+            position: relative;
+            overflow: hidden;
         }
 
         .container {
-            background: white;
+            background: #fff;
             border-radius: 20px;
             padding: 60px 40px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
             text-align: center;
             max-width: 620px;
             width: 100%;
             animation: fadeIn 0.5s ease-in;
             position: relative;
+            z-index: 1; /* above confetti canvas */
         }
 
-        /* Top-right Ubuntu/Juju logo */
         .logo {
             display: block;
-            margin: 0 auto 25px auto; /* center + spacing below */
+            margin: 0 auto 25px auto; /* center + spacing */
             height: 90px;
             width: 90px;
+            border-radius: 16px; /* subtle rounding to match card style */
         }
 
         @keyframes fadeIn {
@@ -56,31 +63,58 @@
 
         .date {
             font-size: 1.2em;
-            color: #5e2750; /* Aubergine */
+            color: #5e2750;
             margin-bottom: 40px;
             font-weight: 300;
         }
 
         .answer {
-            font-size: 6em;
-            font-weight: bold;
-            color: #e95420; /* Ubuntu orange */
-            margin: 40px 0;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.15);
-            animation: pulse 2s ease-in-out infinite;
+            font-size: 5.6em;
+            font-weight: 900;
+            color: #0E8420; /* Success green (Ubuntu-adjacent) */
+            margin: 30px 0 10px;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 0 rgba(0,0,0,0.05), 0 12px 20px rgba(14,132,32,0.15);
+            animation: gentlePulse 2.5s ease-in-out infinite;
         }
 
-        @keyframes pulse {
+        @keyframes gentlePulse {
             0%, 100% { transform: scale(1); }
-            50%      { transform: scale(1.05); }
+            50%      { transform: scale(1.03); }
         }
 
         .subtitle {
-            font-size: 1.1em;
+            font-size: 1.15em;
             color: #5e2750;
-            margin-top: 30px;
+            margin-top: 16px;
             font-style: italic;
         }
+
+        /* Fullscreen canvas for confetti (behind card, above background) */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* clicks pass through */
+            z-index: 0;
+        }
+
+        /* Replay button (optional, non-intrusive) */
+        .replay {
+            margin-top: 26px;
+            background: #e95420;
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 10px 18px;
+            font-size: 0.95em;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(233,84,32,0.25);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+            opacity: 0.95;
+        }
+        .replay:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(233,84,32,0.3); opacity: 1; }
 
         @media (max-width: 600px) {
             .container { padding: 40px 30px; }
@@ -92,20 +126,229 @@
     </style>
 </head>
 <body>
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
     <div class="container">
         <img class="logo" src="https://avatars.githubusercontent.com/u/4604548?s=200&v=4" alt="Juju Logo">
+
         <h1>Is Juju 4 Released Yet?</h1>
         <div class="date" id="currentDate"></div>
-        <div class="answer">WIP</div>
-        <div class="subtitle">Check back later...</div>
+        <div class="answer" aria-live="polite">Released</div>
+        <div class="subtitle">🎉 Congratulations! Juju 4 is available.</div>
+        <button class="replay" id="replayBtn" type="button" aria-label="Replay celebration">Replay celebration</button>
     </div>
+<script>
+  // Display current date
+  const dateElement = document.getElementById('currentDate');
+  const today = new Date();
+  const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  dateElement.textContent = today.toLocaleDateString('en-US', options);
 
-    <script>
-        // Display current date
-        const dateElement = document.getElementById('currentDate');
-        const today = new Date();
-        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-        dateElement.textContent = today.toLocaleDateString('en-US', options);
-    </script>
+  // --- Confetti: Burst + Slow Fall ---
+  (function () {
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles = [], raf = null, running = false;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Ubuntu-ish celebration colors
+    const COLORS = ['#0E8420', '#46A546', '#6CCF70', '#E95420', '#772953', '#F7F7F7'];
+
+    // Tunables
+    const SETTINGS = {
+      burstWaves: 2,            // number of burst waves
+      burstCount: 140,          // confetti per wave
+      burstSpread: Math.PI * 0.9, // radians (wider = wider burst)
+      burstSpeedMin: 10,
+      burstSpeedMax: 18,
+      fallDuration: 4500,       // ms of slow-fall spawn time
+      fallRate: 120,            // particles per second during slow fall
+      gravityBurst: 0.38,       // stronger gravity for burst flight
+      gravityFall: 0.18,        // gentle gravity for slow fall
+      airDrag: 0.995,           // global drag
+      windJitter: 0.06,         // horizontal meander
+      maxVelY: 24               // clamp terminal velocity
+    };
+
+    function rand(a, b) { return Math.random() * (b - a) + a; }
+    function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+
+    function makeParticle(x, y, vx, vy, size, life, color, shape) {
+      return {
+        x, y, vx, vy,
+        size,
+        rotation: rand(0, Math.PI * 2),
+        vr: rand(-0.25, 0.25),
+        life, age: 0,
+        color,
+        shape, // 'rect' | 'circle' | 'tri'
+        mode: 'burst', // transitions to 'fall' for slow fall type
+        alpha: 1
+      };
+    }
+
+    function burstWave(cx, cy, waveIndex) {
+      const baseAngle = -Math.PI / 2; // upward
+      const spread = SETTINGS.burstSpread;
+      for (let i = 0; i < SETTINGS.burstCount; i++) {
+        const angle = baseAngle + rand(-spread / 2, spread / 2);
+        const speed = rand(SETTINGS.burstSpeedMin, SETTINGS.burstSpeedMax);
+        const size = rand(5, 10);
+        const life = rand(1.6, 2.8);
+        const color = pick(COLORS);
+        const shape = Math.random() < 0.5 ? 'rect' : (Math.random() < 0.5 ? 'circle' : 'tri');
+        particles.push(
+          makeParticle(
+            cx + rand(-40, 40),
+            cy + rand(-10, 10),
+            Math.cos(angle) * speed,
+            Math.sin(angle) * speed,
+            size,
+            life,
+            color,
+            shape
+          )
+        );
+      }
+    }
+
+    // Gentle top emit for slow fall
+    function spawnSlowFall(dt) {
+      const perFrame = SETTINGS.fallRate * (dt / 1000);
+      const count = Math.floor(perFrame + Math.random()); // jitter
+      for (let i = 0; i < count; i++) {
+        const x = rand(-50, W + 50);
+        const y = -20;
+        const vx = rand(-2, 2);
+        const vy = rand(1, 4);
+        const size = rand(5, 10);
+        const life = rand(4.0, 6.0);
+        const color = pick(COLORS);
+        const shape = Math.random() < 0.6 ? 'rect' : (Math.random() < 0.5 ? 'circle' : 'tri');
+        const p = makeParticle(x, y, vx, vy, size, life, color, shape);
+        p.mode = 'fall';
+        particles.push(p);
+      }
+    }
+
+    function drawParticle(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'rect') {
+        ctx.fillRect(-p.size * 0.5, -p.size * 0.3, p.size, p.size * 0.6);
+      } else if (p.shape === 'circle') {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // triangle
+        const s = p.size;
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.5);
+        ctx.lineTo(s * 0.5, s * 0.5);
+        ctx.lineTo(-s * 0.5, s * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function animate() {
+      running = true;
+      let last = performance.now();
+      let fallLeft = SETTINGS.fallDuration; // ms left to keep spawning slow fall
+
+      function frame(now) {
+        const dtMs = Math.min(32, now - last); // cap step to avoid big jumps
+        last = now;
+        const dt = dtMs / 1000;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Slow-fall spawning window
+        if (fallLeft > 0) {
+          spawnSlowFall(dtMs);
+          fallLeft -= dtMs;
+        }
+
+        // Physics
+        for (const p of particles) {
+          // Forces
+          const g = p.mode === 'burst' ? SETTINGS.gravityBurst : SETTINGS.gravityFall;
+          p.vy += 9.8 * g * dt;
+          // Horizontal meander (wind-ish)
+          p.vx += Math.sin((p.x + now * 0.002) * 0.05) * SETTINGS.windJitter * dt;
+          // Drag
+          p.vx *= Math.pow(SETTINGS.airDrag, dtMs / 16);
+          p.vy = Math.min(SETTINGS.maxVelY, p.vy * Math.pow(SETTINGS.airDrag, dtMs / 16));
+
+          // Integrate
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.vr * dt;
+
+          // Aging / fade
+          p.age += dt;
+          const t = p.age / p.life;
+          p.alpha = Math.max(0, 1 - t);
+        }
+
+        // Draw
+        for (const p of particles) {
+          ctx.globalAlpha = p.alpha;
+          drawParticle(p);
+        }
+        ctx.globalAlpha = 1;
+
+        // Cull
+        particles = particles.filter(p =>
+          p.alpha > 0 && p.y < H + 60 && p.x > -60 && p.x < W + 60
+        );
+
+        // End when no particles and no spawn left
+        if (particles.length === 0 && fallLeft <= 0) {
+          running = false;
+          raf = null;
+          ctx.clearRect(0, 0, W, H);
+          return;
+        }
+
+        raf = requestAnimationFrame(frame);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function celebrate() {
+      // Reset any ongoing anim
+      if (raf) { cancelAnimationFrame(raf); raf = null; }
+      particles = [];
+      ctx.clearRect(0, 0, W, H);
+
+      // Fire multiple burst waves from near bottom center
+      const cx = W * 0.5;
+      const cy = H * 0.78;
+      const waveDelay = 160; // ms between waves
+      for (let w = 0; w < SETTINGS.burstWaves; w++) {
+        setTimeout(() => burstWave(cx, cy, w), w * waveDelay);
+      }
+      animate();
+    }
+
+    // Auto-run on load
+    celebrate();
+
+    // Optional replay button support
+    const replayBtn = document.getElementById('replayBtn');
+    if (replayBtn) replayBtn.addEventListener('click', celebrate);
+  })();
+</script>
 </body>
 </html>
